@@ -226,6 +226,9 @@ redact_report(Msg, _Config) ->
 %% handles generic "reports" (maps) in OTP gen_servers, supervisors, etc.
 redact_otp_map(report, Val) ->
     redact_otp_report(Val);
+redact_otp_map(reason, {_, _, _} = Triple) ->
+    %% the gen_statem module uses this format for the reason field
+    redact_triple(Triple);
 redact_otp_map(reason, Val) ->
     redact_reason(Val);
 redact_otp_map(_, Val) ->
@@ -245,13 +248,8 @@ redact_otp_report(Other) ->
 
 redact_otp_report_entry(reason, Reason) ->
     {reason, redact_reason(Reason)};
-redact_otp_report_entry(error_info, {Class, Reason, Stack} = Triple) when is_atom(Class) ->
-    case redact_reason({Reason, Stack}) of
-        {Reason1, Stack1} ->
-            {error_info, {Class, Reason1, Stack1}};
-        _ ->
-            {error_info, redact(Triple)}
-    end;
+redact_otp_report_entry(error_info, Triple) ->
+    {error_info, redact_triple(Triple)};
 redact_otp_report_entry(Tag, {M, F, As}) when
     is_list(As), Tag =:= mfa orelse Tag =:= mfargs orelse Tag =:= initial_call
 ->
@@ -289,6 +287,16 @@ redact_reason(A) when is_atom(A) -> A;
 redact_reason({A, V}) when is_atom(A) -> {A, redact(V)};
 redact_reason(V) ->
     redact(V).
+
+redact_triple({Class, Reason, Stack} = Triple) when is_atom(Class), is_list(Stack) ->
+    case redact_reason({Reason, Stack}) of
+        {Reason1, Stack1} ->
+            {Class, Reason1, Stack1};
+        _ ->
+            redact(Triple)
+    end;
+redact_triple(Other) ->
+    redact(Other).
 
 %% we can't be sure we have a well formed stack trace here; it could come from
 %% some call to exit({X,Y}) where Y happens to be a list, so we must analyze
