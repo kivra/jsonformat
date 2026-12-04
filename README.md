@@ -33,6 +33,14 @@ This project should be added as a dependency to your project
 ```
 
 ### Configuration Options
+
+By default, the built-in Erlang/OTP error reports, crash reports, supervisor
+reports, progress reports, and gen_* termination reports are redacted so that
+strings, binaries, and lists with unknown content, are replaced by `"..."`,
+`<<"...">>`, or `['...']`, respectively. Atoms are not redacted. The redaction
+does not apply to other kinds of log events apart from those mentioned. To
+disable the built-in redaction, set the option `redact` to `false`.
+
 To print each json object to a new line, set `new_line` to `true`:
 
 ```erlang
