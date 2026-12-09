@@ -47,6 +47,21 @@ jobs:
       - name: Run ct tests
         run: make ct
 
+  test-result:
+    runs-on: ubuntu-latest
+    name: Test Result
+    needs: build_and_test
+    steps:
+      - run: |
+          result="${{ needs.build_and_test.result }}"
+          echo "test result: ${result}"
+          if [[ "${result}" == "success" ]]; then
+            exit 0
+          else
+            echo "::error::tests did not pass (test result: ${result})"
+            exit 1
+          fi
+
   release:
     if: github.ref == 'refs/heads/master' && startsWith(github.event.head_commit.message, 'no-release:') == false
     needs: build_and_test
